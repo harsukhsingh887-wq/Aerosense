@@ -1,0 +1,102 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+
+
+model User {
+  id              String           @id @default(uuid())
+  email           String           @unique
+  passwordHash    String
+  name            String
+  role            String           @default("PUBLIC")
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  assignedActions AssignedAction[]
+  comments        AdminComment[]
+}
+
+model Industry {
+  id              String           @id @default(uuid())
+  name            String
+  type            String
+  latitude        Float
+  longitude       Float
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  limits          PollutionLimit?
+  readings        DroneReading[]
+  actions         AssignedAction[]
+  comments        AdminComment[]
+}
+
+model PollutionLimit {
+  id         String   @id @default(uuid())
+  industryId String   @unique
+  industry   Industry @relation(fields: [industryId], references: [id])
+  pm25       Float
+  pm10       Float
+  no2        Float
+  so2        Float
+  co         Float
+  co2        Float
+  o3         Float
+  vocs       Float
+  updatedAt  DateTime @updatedAt
+}
+
+model DroneReading {
+  id         String   @id @default(uuid())
+  industryId String
+  industry   Industry @relation(fields: [industryId], references: [id])
+  timestamp  DateTime @default(now())
+  pm25       Float
+  pm10       Float
+  no2        Float
+  so2        Float
+  co         Float
+  co2        Float?
+  o3         Float?
+  vocs       Float?
+  latitude   Float
+  longitude  Float
+  status     String   // "SAFE", "WARNING", "UNSAFE"
+}
+
+model AdminComment {
+  id         String   @id @default(uuid())
+  content    String
+  adminId    String
+  admin      User     @relation(fields: [adminId], references: [id])
+  industryId String
+  industry   Industry @relation(fields: [industryId], references: [id])
+  createdAt  DateTime @default(now())
+}
+
+model AssignedAction {
+  id               String             @id @default(uuid())
+  industryId       String
+  industry         Industry           @relation(fields: [industryId], references: [id])
+  subordinateId    String
+  subordinate      User               @relation(fields: [subordinateId], references: [id])
+  description      String
+  deadline         DateTime
+  status           String             @default("ASSIGNED")
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  complianceReport ComplianceReport?
+}
+
+model ComplianceReport {
+  id               String         @id @default(uuid())
+  actionId         String         @unique
+  action           AssignedAction @relation(fields: [actionId], references: [id])
+  notes            String
+  fileUrl          String?
+  submittedAt      DateTime       @default(now())
+}
